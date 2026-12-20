@@ -11,12 +11,14 @@ class AlarmTile extends StatelessWidget {
   const AlarmTile({
     super.key,
     required this.alarm,
+    required this.now,
     required this.onToggle,
     required this.onEdit,
     required this.onDelete,
   });
 
   final AlarmModel alarm;
+  final DateTime now;
   final ValueChanged<bool> onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -86,6 +88,12 @@ class AlarmTile extends StatelessWidget {
                     spacing: 14,
                     runSpacing: 6,
                     children: <Widget>[
+                      if (alarm.enabled &&
+                          AppDateUtils.countdownLabel(alarm, now) != null)
+                        _AlarmMeta(
+                          icon: Icons.timer_outlined,
+                          text: AppDateUtils.countdownLabel(alarm, now)!,
+                        ),
                       _AlarmMeta(
                         icon: Icons.repeat_rounded,
                         text: AppDateUtils.daysSummary(alarm.repeatDays),

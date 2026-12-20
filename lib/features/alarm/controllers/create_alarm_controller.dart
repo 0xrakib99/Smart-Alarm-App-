@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:smart_alarm/core/constants/app_constants.dart';
 import 'package:smart_alarm/core/constants/app_sounds.dart';
 import 'package:smart_alarm/core/services/alarm_native_service.dart';
+import 'package:smart_alarm/core/utils/date_time_utils.dart';
 import 'package:smart_alarm/data/models/alarm_model.dart';
 import 'package:smart_alarm/data/models/mission_config.dart';
 import 'package:smart_alarm/data/repositories/alarm_repository.dart';
@@ -38,6 +40,9 @@ class CreateAlarmController extends GetxController {
     } else if (alarm?.mission != null) {
       missions.assignAll([alarm!.mission!]);
     }
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _now.value = DateTime.now();
+    });
     customSoundPath.value = alarm?.customSoundPath;
     customSoundName.value = alarm?.customSoundName;
     labelController = TextEditingController(text: alarm?.label ?? '');
@@ -57,9 +62,33 @@ class CreateAlarmController extends GetxController {
   final RxInt snoozeMinutes;
   final RxList<MissionConfig> missions = <MissionConfig>[].obs;
   final RxBool isSaving = false.obs;
+  final Rx<DateTime> _now = DateTime.now().obs;
+  Timer? _clockTimer;
   final RxnString scheduleWarning = RxnString();
 
   MissionConfig? get mission => missions.isNotEmpty ? missions.first : null;
+
+  /// The alarm as last saved, so callers can show its countdown.
+  AlarmModel? savedAlarm;
+
+  /// Live preview such as `Rings in 7h 23m` for the chosen time/days.
+  String get countdownPreview {
+    final preview = AlarmModel(
+      id: _editingAlarm?.id ?? 'preview',
+      hour: time.value.hour,
+      minute: time.value.minute,
+      label: labelController.text,
+      repeatDays: repeatDays.toList(),
+      soundId: soundId.value,
+      vibrationEnabled: vibrationEnabled.value,
+      snoozeEnabled: snoozeEnabled.value,
+      snoozeMinutes: snoozeMinutes.value,
+      enabled: true,
+      createdAt: _editingAlarm?.createdAt ?? DateTime.now(),
+      missions: missions.toList(),
+    );
+    return AppDateUtils.countdownLabel(preview, _now.value) ?? 'Rings soon';
+  }
 
   bool get isEditing => _editingAlarm != null;
 
@@ -155,6 +184,9 @@ class CreateAlarmController extends GetxController {
       );
 
       final saved = await _repository.saveAlarm(alarm);
+      if (saved) {
+        savedAlarm = alarm;
+      }
       if (saved && alarm.enabled && Get.isRegistered<AlarmNativeService>()) {
         final scheduled = await Get.find<AlarmNativeService>().scheduleAlarm(
           alarm,
@@ -175,6 +207,7 @@ class CreateAlarmController extends GetxController {
 
   @override
   void onClose() {
+    _clockTimer?.cancel();
     labelController.dispose();
     super.onClose();
   }

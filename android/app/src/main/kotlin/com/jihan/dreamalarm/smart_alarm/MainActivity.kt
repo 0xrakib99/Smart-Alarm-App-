@@ -1,6 +1,7 @@
 package com.jihan.dreamalarm.smart_alarm
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -12,6 +13,8 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
@@ -52,6 +55,48 @@ class MainActivity : FlutterActivity() {
                 pendingAlarmError = message
             }
         }
+    }
+
+    private val lockHandler = Handler(Looper.getMainLooper())
+    private val lockRunnable = object : Runnable {
+        override fun run() {
+            applyRingingLock()
+            lockHandler.postDelayed(this, 3000)
+        }
+    }
+
+    /** While ringing: screen stays on and the task hides from Recents. */
+    private fun applyRingingLock() {
+        val ringing = AlarmService.isRinging
+        if (ringing) {
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            )
+        } else {
+            window.clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            )
+        }
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE)
+                as? ActivityManager
+            am?.appTasks?.forEach { it.setExcludeFromRecents(ringing) }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AlarmService.setAlarmUiForeground(true)
+        applyRingingLock()
+        lockHandler.removeCallbacks(lockRunnable)
+        lockHandler.postDelayed(lockRunnable, 3000)
+    }
+
+    override fun onPause() {
+        AlarmService.setAlarmUiForeground(false)
+        lockHandler.removeCallbacks(lockRunnable)
+        super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +143,8 @@ class MainActivity : FlutterActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (AlarmService.isRinging) {
             when (event.keyCode) {
+                // Back is handled by Flutter PopScope (ringing/mission
+                // screens refuse to pop); volume keys are consumed here.
                 KeyEvent.KEYCODE_VOLUME_DOWN,
                 KeyEvent.KEYCODE_VOLUME_UP,
                 KeyEvent.KEYCODE_VOLUME_MUTE -> {

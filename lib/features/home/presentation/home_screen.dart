@@ -178,6 +178,7 @@ class HomeScreen extends GetView<HomeController> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: AlarmTile(
                           alarm: alarm,
+                          now: controller.now,
                           onToggle: (enabled) =>
                               _toggleAlarm(context, alarm, enabled),
                           onEdit: () => _openAlarmForm(context, alarm: alarm),
@@ -202,14 +203,19 @@ class HomeScreen extends GetView<HomeController> {
     final routeFuture = Get.toNamed(AppRoutes.createAlarm, arguments: alarm);
     final saved = routeFuture == null ? null : await routeFuture;
 
-    if (!context.mounted || saved != true) {
+    if (!context.mounted || saved == null || saved == false) {
       return;
     }
 
     controller.reloadAlarms();
+    final countdown = saved is AlarmModel && saved.enabled
+        ? AppDateUtils.countdownLabel(saved, DateTime.now())
+        : null;
     AppFeedback.success(
       context,
-      alarm == null ? 'Alarm saved' : 'Alarm updated',
+      countdown == null
+          ? (alarm == null ? 'Alarm saved' : 'Alarm updated')
+          : 'Alarm set · $countdown',
     );
   }
 
@@ -219,10 +225,23 @@ class HomeScreen extends GetView<HomeController> {
     bool enabled,
   ) async {
     final success = await controller.setAlarmEnabled(alarm.id, enabled);
-    if (!context.mounted || success) {
+    if (!context.mounted) {
       return;
     }
-    AppFeedback.error(context, 'Could not update the alarm. Try again.');
+    if (!success) {
+      AppFeedback.error(context, 'Could not update the alarm. Try again.');
+      return;
+    }
+    if (enabled) {
+      final countdown = AppDateUtils.countdownLabel(
+        alarm.copyWith(enabled: true),
+        DateTime.now(),
+      );
+      AppFeedback.success(
+        context,
+        countdown == null ? 'Alarm on' : 'Alarm on · $countdown',
+      );
+    }
   }
 
   Future<void> _deleteAlarm(BuildContext context, AlarmModel alarm) async {

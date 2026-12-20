@@ -65,6 +65,41 @@ void main() {
       );
     });
 
+    test('countdown for later today', () {
+      final alarm = _alarm(hour: 13, minute: 53);
+      expect(
+        AppDateUtils.timeUntil(alarm, now),
+        const Duration(hours: 7, minutes: 23),
+      );
+      expect(AppDateUtils.countdownLabel(alarm, now), 'Rings in 7h 23m');
+    });
+
+    test('countdown rolls to tomorrow for a passed one-time alarm', () {
+      final alarm = _alarm(hour: 6);
+      expect(AppDateUtils.countdownLabel(alarm, now), 'Rings in 23h 30m');
+    });
+
+    test('countdown uses next repeat day', () {
+      // now is Thursday 06:30; Monday-only 07:00 is 4d 30m away.
+      final alarm = _alarm(hour: 7, repeatDays: const <int>[1]);
+      expect(AppDateUtils.countdownLabel(alarm, now), 'Rings in 4d 30m');
+    });
+
+    test('countdown formats minutes and seconds', () {
+      expect(
+        AppDateUtils.formatCountdown(const Duration(minutes: 23, seconds: 10)),
+        '23m 10s',
+      );
+      expect(AppDateUtils.formatCountdown(const Duration(seconds: 45)), '45s');
+      expect(AppDateUtils.formatCountdown(Duration.zero), 'now');
+    });
+
+    test('countdown is null for a disabled alarm', () {
+      final alarm = _alarm(hour: 7, enabled: false);
+      expect(AppDateUtils.timeUntil(alarm, now), isNull);
+      expect(AppDateUtils.countdownLabel(alarm, now), isNull);
+    });
+
     test('returns null for a disabled alarm', () {
       final alarm = _alarm(hour: 7, enabled: false, repeatDays: const <int>[4]);
 

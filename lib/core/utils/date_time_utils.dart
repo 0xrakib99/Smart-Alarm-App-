@@ -155,5 +155,43 @@ abstract final class AppDateUtils {
     return null;
   }
 
+  /// How long from [from] until [alarm] next rings, or null when the
+  /// alarm is disabled / has no upcoming occurrence.
+  static Duration? timeUntil(AlarmModel alarm, DateTime from) {
+    final occurrence = nextOccurrence(alarm, from);
+    if (occurrence == null) return null;
+    final difference = occurrence.difference(from);
+    return difference.isNegative ? Duration.zero : difference;
+  }
+
+  /// Human countdown such as `7h 23m`, `23m 10s`, `45s` or `2d 3h`.
+  static String formatCountdown(Duration duration) {
+    if (duration <= Duration.zero) return 'now';
+    final days = duration.inDays;
+    final hours = duration.inHours % 24;
+    final minutes = duration.inMinutes % 60;
+    final seconds = duration.inSeconds % 60;
+    if (days > 0) {
+      if (hours > 0) return '${days}d ${hours}h';
+      return minutes > 0 ? '${days}d ${minutes}m' : '${days}d';
+    }
+    if (duration.inHours > 0) {
+      return minutes > 0
+          ? '${duration.inHours}h ${minutes}m'
+          : '${duration.inHours}h';
+    }
+    if (minutes > 0) {
+      return seconds > 0 ? '${minutes}m ${seconds}s' : '${minutes}m';
+    }
+    return '${seconds}s';
+  }
+
+  /// Full label such as `Rings in 7h 23m`, or null when not upcoming.
+  static String? countdownLabel(AlarmModel alarm, DateTime from) {
+    final remaining = timeUntil(alarm, from);
+    if (remaining == null) return null;
+    return 'Rings in ${formatCountdown(remaining)}';
+  }
+
   static String _twoDigits(int value) => value.toString().padLeft(2, '0');
 }

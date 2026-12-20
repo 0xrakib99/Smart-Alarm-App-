@@ -105,7 +105,38 @@ class NextAlarmCard extends StatelessWidget {
                     fontSize: 44,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.onPrimary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(
+                      AppConstants.smallRadius,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.timer_outlined,
+                        size: 16,
+                        color: colorScheme.onPrimary,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        AppDateUtils.countdownLabel(alarm, now) ?? 'Rings soon',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: colorScheme.onPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   label,
                   style: theme.textTheme.titleLarge?.copyWith(

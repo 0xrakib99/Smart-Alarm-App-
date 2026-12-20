@@ -462,6 +462,67 @@ void main() {
       },
     );
 
+    test(
+      '10. Alarm is locked while ringing; dismiss gated by mission',
+      () async {
+        final service = AlarmStateService(
+          nativeService: nativeService,
+          alarmRepository: alarmRepo,
+          historyRepository: historyRepo,
+        );
+        expect(service.isAlarmLocked, isFalse);
+        expect(service.canDismiss, isFalse);
+
+        service.handleTrigger(strictAlarm.toMap());
+        expect(service.isAlarmLocked, isTrue);
+        expect(service.canDismiss, isFalse);
+
+        await service.onMissionSuccess(buildSuccessResult(MissionType.math));
+        expect(service.isAlarmLocked, isTrue);
+        expect(service.canDismiss, isTrue);
+
+        await service.finishAndDismiss();
+        expect(service.isAlarmLocked, isFalse);
+      },
+    );
+
+    testWidgets('11. Mission exit is blocked while alarm is locked', (
+      tester,
+    ) async {
+      final service = AlarmStateService(
+        nativeService: nativeService,
+        alarmRepository: alarmRepo,
+        historyRepository: historyRepo,
+      );
+      await tester.pumpWidget(buildStrictTestApp(stateService: service));
+      service.handleTrigger(strictAlarm.toMap());
+      await tester.pumpAndSettle();
+
+      final ctx = tester.element(find.byType(AlarmRingingScreen));
+      // ignore: unawaited_futures
+      service.startMission(ctx);
+      await tester.pumpAndSettle();
+      expect(find.text('Math Mission Stub'), findsOneWidget);
+
+      final missionCtx = tester.element(find.text('Math Mission Stub'));
+      // ignore: unawaited_futures
+      MissionAlarmBanner.handleExit(missionCtx);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alarm locked'), findsOneWidget);
+      expect(find.text('Math Mission Stub'), findsOneWidget);
+
+      await tester.tap(find.text('Complete mission'));
+      await tester.pumpAndSettle();
+      expect(find.text('Math Mission Stub'), findsOneWidget);
+      expect(service.isAlarmLocked, isTrue);
+
+      Get.back(result: buildSuccessResult(MissionType.math));
+      await tester.pumpAndSettle();
+      await service.finishAndDismiss();
+      await tester.pumpAndSettle();
+    });
+
     test('AppSettings volume serialization handles bounds and defaults', () {
       const custom = AppSettings(alarmVolume: 95);
       final roundTrip = AppSettings.fromMap(custom.toMap());

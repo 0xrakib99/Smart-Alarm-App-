@@ -53,6 +53,37 @@ class CreateAlarmScreen extends GetView<CreateAlarmController> {
                     minute: controller.time.value.minute,
                     onTap: () => _pickTime(context),
                   ),
+                  const SizedBox(height: 12),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 20,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            controller.countdownPreview,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          daysSummary,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   TextField(
                     controller: controller.labelController,
@@ -272,7 +303,7 @@ class CreateAlarmScreen extends GetView<CreateAlarmController> {
       if (warning != null) {
         AppFeedback.error(context, warning);
       }
-      Get.back(result: warning == null);
+      Get.back(result: warning == null ? controller.savedAlarm : false);
     } else {
       AppFeedback.error(context, 'Could not save the alarm. Please try again.');
     }
