@@ -141,7 +141,10 @@ class AlarmStateService extends GetxService with WidgetsBindingObserver {
     alarmError.value = null;
 
     activeAlarm.value = alarm;
-    remainingSnoozes.value = 3;
+    if (currentState.value != AlarmState.snoozed) {
+      remainingSnoozes.value = 3;
+      _snoozeCount = 0;
+    }
     currentState.value = AlarmState.ringing;
 
     if (Get.currentRoute != AppRoutes.alarmRinging) {
@@ -355,6 +358,46 @@ class AlarmStateService extends GetxService with WidgetsBindingObserver {
         arguments: activeAlarm.value,
       );
     }
+  }
+
+  bool get canSnooze {
+    final alarm = activeAlarm.value;
+    return alarm != null &&
+        alarm.snoozeEnabled &&
+        remainingSnoozes.value > 0 &&
+        currentState.value == AlarmState.ringing;
+  }
+
+  Future<bool> snoozeAlarm() async {
+    final alarm = activeAlarm.value;
+    if (!canSnooze || alarm == null) return false;
+    _cancelTimers();
+    final ok = await nativeService.snooze(alarm.id, alarm.snoozeMinutes);
+    if (!ok) {
+      alarmError.value = 'Could not snooze alarm. Please try again.';
+      return false;
+    }
+    _snoozeCount++;
+    remainingSnoozes.value--;
+    await historyRepository?.addRecord(
+      AlarmHistoryRecord(
+        id: 'hist_${DateTime.now().millisecondsSinceEpoch}',
+        alarmId: alarm.id,
+        alarmLabel: alarm.label.trim().isEmpty ? 'Alarm' : alarm.label,
+        scheduledTime: _ringStartedAt ?? DateTime.now(),
+        actualTime: DateTime.now(),
+        status: AlarmHistoryStatus.snoozed,
+        selectedMissions: alarm.missions.map((m) => m.type.name).toList(),
+        completedMissions: const <String>[],
+        durationSeconds: 0,
+        snoozeCount: _snoozeCount,
+        difficulty: alarm.mission?.difficulty.name,
+      ),
+    );
+    isSoundPaused.value = false;
+    currentState.value = AlarmState.snoozed;
+    Get.offAllNamed(AppRoutes.home);
+    return true;
   }
 
   Future<void> finishAndDismiss() async {

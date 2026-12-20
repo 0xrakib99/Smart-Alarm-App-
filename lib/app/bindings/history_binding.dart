@@ -7,6 +7,7 @@ class HistoryBinding extends Bindings {
   void dependencies() {
     Get.lazyPut<HistoryController>(
       () => HistoryController(Get.find<AlarmHistoryRepository>()),
+      fenix: true,
     );
   }
 }

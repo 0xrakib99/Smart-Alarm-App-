@@ -7,6 +7,7 @@ class StatisticsBinding extends Bindings {
   void dependencies() {
     Get.lazyPut<StatisticsController>(
       () => StatisticsController(Get.find<AlarmHistoryRepository>()),
+      fenix: true,
     );
   }
 }

@@ -63,6 +63,14 @@ class AlarmRingingController extends GetxController {
     await alarmStateService.continueMission();
   }
 
+  bool get canSnooze => alarmStateService.canSnooze;
+  int get snoozeMinutes => alarm.snoozeMinutes;
+  int get remainingSnoozes => alarmStateService.remainingSnoozes.value;
+
+  Future<void> onSnooze() async {
+    await alarmStateService.snoozeAlarm();
+  }
+
   Future<void> onDismiss() async {
     await alarmStateService.finishAndDismiss();
   }

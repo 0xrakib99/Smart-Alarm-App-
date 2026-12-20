@@ -14,6 +14,7 @@ class AlarmRingingBinding extends Bindings {
         alarmStateService: Get.find<AlarmStateService>(),
         alarm: alarm,
       ),
+      fenix: true,
     );
   }
 }

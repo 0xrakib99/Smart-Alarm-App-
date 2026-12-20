@@ -19,6 +19,7 @@ class MathMissionBinding extends Bindings {
 
     Get.lazyPut<MathMissionController>(
       () => MathMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -33,6 +34,7 @@ class TapMissionBinding extends Bindings {
 
     Get.lazyPut<TapMissionController>(
       () => TapMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -47,6 +49,7 @@ class MemoryMissionBinding extends Bindings {
 
     Get.lazyPut<MemoryMissionController>(
       () => MemoryMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -61,6 +64,7 @@ class PuzzleMissionBinding extends Bindings {
 
     Get.lazyPut<PuzzleMissionController>(
       () => PuzzleMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -75,6 +79,7 @@ class ShakeMissionBinding extends Bindings {
 
     Get.lazyPut<ShakeMissionController>(
       () => ShakeMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -89,6 +94,7 @@ class WordScrambleMissionBinding extends Bindings {
 
     Get.lazyPut<WordScrambleController>(
       () => WordScrambleController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -103,6 +109,7 @@ class ColorSequenceMissionBinding extends Bindings {
 
     Get.lazyPut<ColorSequenceController>(
       () => ColorSequenceController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }
@@ -117,6 +124,7 @@ class TypingMissionBinding extends Bindings {
 
     Get.lazyPut<TypingMissionController>(
       () => TypingMissionController(difficulty: difficulty),
+      fenix: true,
     );
   }
 }

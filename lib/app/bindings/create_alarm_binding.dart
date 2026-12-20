@@ -16,6 +16,7 @@ class CreateAlarmBinding extends Bindings {
         settingsController: Get.find<SettingsController>(),
         alarm: alarm,
       ),
+      fenix: true,
     );
   }
 }

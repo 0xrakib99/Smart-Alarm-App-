@@ -6,6 +6,7 @@ class MissionSelectionBinding extends Bindings {
   void dependencies() {
     Get.lazyPut<MissionSelectionController>(
       () => MissionSelectionController(initialSelection: Get.arguments),
+      fenix: true,
     );
   }
 }
