@@ -12,6 +12,7 @@ class AppSettings {
     this.maxSnoozeCount = 3,
     this.defaultDifficulty = MissionDifficulty.easy,
     this.alarmVolume = 80,
+    this.dashboardSceneId = 'moonStars',
   });
 
   static const AppSettings defaults = AppSettings();
@@ -24,6 +25,7 @@ class AppSettings {
   final int maxSnoozeCount;
   final MissionDifficulty defaultDifficulty;
   final int alarmVolume;
+  final String dashboardSceneId;
 
   AppSettings copyWith({
     ThemePreference? themePreference,
@@ -34,6 +36,7 @@ class AppSettings {
     int? maxSnoozeCount,
     MissionDifficulty? defaultDifficulty,
     int? alarmVolume,
+    String? dashboardSceneId,
   }) {
     return AppSettings(
       themePreference: themePreference ?? this.themePreference,
@@ -44,6 +47,7 @@ class AppSettings {
       maxSnoozeCount: maxSnoozeCount ?? this.maxSnoozeCount,
       defaultDifficulty: defaultDifficulty ?? this.defaultDifficulty,
       alarmVolume: alarmVolume ?? this.alarmVolume,
+      dashboardSceneId: dashboardSceneId ?? this.dashboardSceneId,
     );
   }
 
@@ -57,6 +61,7 @@ class AppSettings {
       'maxSnoozeCount': maxSnoozeCount,
       'defaultDifficulty': defaultDifficulty.name,
       'alarmVolume': alarmVolume,
+      'dashboardSceneId': dashboardSceneId,
     };
   }
 
@@ -67,6 +72,7 @@ class AppSettings {
     final maxSnoozes = map['maxSnoozeCount'];
     final difficultyName = map['defaultDifficulty'];
     final volume = map['alarmVolume'];
+    final sceneId = map['dashboardSceneId'];
 
     final difficulty = MissionDifficulty.values.firstWhere(
       (d) => d.name == difficultyName,
@@ -97,6 +103,9 @@ class AppSettings {
       alarmVolume: volume is num
           ? volume.toInt().clamp(0, 100)
           : defaults.alarmVolume,
+      dashboardSceneId: sceneId is String && sceneId.isNotEmpty
+          ? sceneId
+          : defaults.dashboardSceneId,
     );
   }
 }

@@ -59,6 +59,17 @@ class SettingsController extends GetxController {
     return _update(settings.copyWith(alarmVolume: volume));
   }
 
+  Future<bool> setDashboardScene(String sceneId) {
+    return _update(settings.copyWith(dashboardSceneId: sceneId));
+  }
+
+  /// Re-reads settings after another screen (dashboard scene picker)
+  /// persisted a change, so later updates here do not overwrite it.
+  void reload() {
+    _settings.value = _repository.load();
+    update();
+  }
+
   Future<bool> _update(AppSettings nextSettings) async {
     final previousSettings = _settings.value;
     _settings.value = nextSettings;

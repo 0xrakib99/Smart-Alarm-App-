@@ -114,7 +114,10 @@ void main() {
             getPages: AppPages.pages,
           ),
         );
-        await tester.pumpAndSettle();
+        // Dashboard scene animates continuously, so pump frames
+        // instead of pumpAndSettle while Home is visible.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.text('No alarms yet'), findsOneWidget);
 
@@ -147,7 +150,10 @@ void main() {
 
         // Save alarm back to HomeScreen
         await tester.tap(find.text('Create alarm'));
-        await tester.pumpAndSettle();
+        // Dashboard scene animates continuously, so pump frames
+        // instead of pumpAndSettle while Home is visible.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.text('Office Wake'), findsAtLeastNWidgets(1));
         expect(alarmRepository.getAlarms().single.label, 'Office Wake');
@@ -344,7 +350,10 @@ void main() {
           home: const HomeScreen(),
         ),
       );
-      await tester.pumpAndSettle();
+      // Dashboard scene animates continuously, so pump frames
+      // instead of pumpAndSettle while Home is visible.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Early Bird'), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
