@@ -93,6 +93,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     return true;
   }
 
+  /// Re-reads the dashboard scene after Settings changed it, so the
+  /// dashboard background updates without an app restart.
+  void reloadScene() {
+    _scene.value = DashboardScene.fromId(
+      _settingsRepository?.load().dashboardSceneId,
+    );
+  }
+
   void reloadAlarms() {
     _alarms.assignAll(_repository.getAlarms());
   }

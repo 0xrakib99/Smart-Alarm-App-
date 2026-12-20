@@ -189,20 +189,6 @@ class HomeScreen extends GetView<HomeController> {
                       ),
                       const SizedBox(height: 28),
                       AppSectionHeader(
-                        title: 'Dashboard scene',
-                        trailing: Text(
-                          controller.scene.label,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      DashboardScenePicker(
-                        selected: controller.scene,
-                        onSelected: (scene) => _selectScene(context, scene),
-                      ),
-                      const SizedBox(height: 28),
-                      AppSectionHeader(
                         title: 'Your alarms',
                         trailing: alarms.isEmpty
                             ? null
@@ -246,14 +232,6 @@ class HomeScreen extends GetView<HomeController> {
         label: const Text('New alarm'),
       ),
     );
-  }
-
-  Future<void> _selectScene(BuildContext context, DashboardScene scene) async {
-    final saved = await controller.selectScene(scene);
-    if (!context.mounted || saved) {
-      return;
-    }
-    AppFeedback.error(context, 'Could not save the scene. Try again.');
   }
 
   Future<void> _openAlarmForm(BuildContext context, {AlarmModel? alarm}) async {

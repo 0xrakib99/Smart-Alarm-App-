@@ -93,6 +93,27 @@ void main() {
     });
   });
 
+  test('reloadScene picks up a scene changed from Settings', () async {
+    final storage = _FakeStorage();
+    final settingsRepository = SettingsRepository(
+      SettingsLocalProvider(storage),
+    );
+    final controller = HomeController(
+      _FakeAlarmRepository(),
+      settingsRepository: settingsRepository,
+    );
+    controller.onInit();
+    expect(controller.scene, DashboardScene.moonStars);
+
+    // Settings persists the new scene, then notifies the dashboard.
+    await settingsRepository.save(
+      settingsRepository.load().copyWith(dashboardSceneId: 'sunset'),
+    );
+    controller.reloadScene();
+    expect(controller.scene, DashboardScene.sunset);
+    controller.onClose();
+  });
+
   testWidgets('picker shows previews and reports selection', (tester) async {
     DashboardScene? picked;
     await tester.pumpWidget(

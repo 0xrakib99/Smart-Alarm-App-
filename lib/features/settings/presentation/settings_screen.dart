@@ -16,6 +16,7 @@ import 'package:smart_alarm/core/widgets/app_settings_group.dart';
 import 'package:smart_alarm/data/models/mission_config.dart';
 import 'package:smart_alarm/data/repositories/alarm_repository.dart';
 import 'package:smart_alarm/features/home/controllers/home_controller.dart';
+import 'package:smart_alarm/features/home/presentation/widgets/dashboard_scene.dart';
 import 'package:smart_alarm/features/settings/controllers/settings_controller.dart';
 import 'package:smart_alarm/features/settings/presentation/widgets/theme_mode_selector.dart';
 
@@ -59,6 +60,20 @@ class SettingsScreen extends GetView<SettingsController> {
                         () => controller.setThemePreference(preference),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 28),
+                  AppSectionHeader(
+                    title: 'Dashboard scene',
+                    trailing: Text(
+                      DashboardScene.fromId(settings.dashboardSceneId).label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  DashboardScenePicker(
+                    selected: DashboardScene.fromId(settings.dashboardSceneId),
+                    onSelected: (scene) => _selectScene(context, scene),
                   ),
                   const SizedBox(height: 28),
 
@@ -205,6 +220,17 @@ class SettingsScreen extends GetView<SettingsController> {
         ),
       ),
     );
+  }
+
+  Future<void> _selectScene(BuildContext context, DashboardScene scene) async {
+    final saved = await controller.setDashboardScene(scene.id);
+    if (saved && Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().reloadScene();
+    }
+    if (!context.mounted || saved) {
+      return;
+    }
+    AppFeedback.error(context, 'Could not save the scene. Try again.');
   }
 
   Future<void> _applySetting(
