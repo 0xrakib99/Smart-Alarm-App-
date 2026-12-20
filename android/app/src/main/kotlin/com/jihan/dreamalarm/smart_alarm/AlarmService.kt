@@ -55,18 +55,34 @@ class AlarmService : Service() {
      * is re-posted as the fallback. Power off / force stop cannot be
      * blocked by any normal app.
      */
+    private var relaunchTicks = 0
+
     private val relaunchRunnable = object : Runnable {
         override fun run() {
             if (!isRinging) return
             if (!alarmUiForeground) {
-                // Re-posting the ongoing notification re-fires its
-                // full-screen intent, the Android-sanctioned way back.
+                relaunchTicks++
+                // 1) Bring our existing task forward (REORDER_TASKS).
                 try {
-                    val nm = getSystemService(
-                        Context.NOTIFICATION_SERVICE
-                    ) as? NotificationManager
-                    lastNotification?.let { nm?.notify(NOTIFICATION_ID, it) }
+                    val am = getSystemService(Context.ACTIVITY_SERVICE)
+                        as? android.app.ActivityManager
+                    am?.appTasks?.forEach { it.moveToFront() }
                 } catch (_: Exception) {
+                }
+                // 2) Every ~5s cancel + re-post the notification: merely
+                // updating it does NOT re-fire the full-screen intent,
+                // a fresh post does (when the permission is granted).
+                if (relaunchTicks % 5 == 1) {
+                    try {
+                        val nm = getSystemService(
+                            Context.NOTIFICATION_SERVICE
+                        ) as? NotificationManager
+                        lastNotification?.let {
+                            nm?.cancel(NOTIFICATION_ID)
+                            nm?.notify(NOTIFICATION_ID, it)
+                        }
+                    } catch (_: Exception) {
+                    }
                 }
                 try {
                     val intent = Intent(
@@ -87,7 +103,7 @@ class AlarmService : Service() {
                     // full-screen-intent notification above is the fallback.
                 }
             }
-            relaunchHandler.postDelayed(this, 4000)
+            relaunchHandler.postDelayed(this, 1000)
         }
     }
 
@@ -185,7 +201,8 @@ class AlarmService : Service() {
 
         // Keep bringing the alarm UI back until mission / snooze ends it.
         relaunchHandler.removeCallbacks(relaunchRunnable)
-        relaunchHandler.postDelayed(relaunchRunnable, 4000)
+        relaunchTicks = 0
+        relaunchHandler.postDelayed(relaunchRunnable, 1000)
 
         // Notify Flutter if active
         MainActivity.notifyAlarmTriggered(alarmData)

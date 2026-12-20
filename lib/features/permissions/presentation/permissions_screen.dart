@@ -79,14 +79,30 @@ class PermissionsScreen extends StatelessWidget {
                   return _PermissionTile(
                     icon: Icons.fullscreen_rounded,
                     title: 'Full-Screen Intent',
-                    statusText: isGranted ? 'Active' : 'Recommended',
+                    statusText: isGranted ? 'Granted' : 'Action Required',
                     isGranted: isGranted,
                     description:
-                        'Allows the alarm and mission interface to display over the lock screen immediately when the alarm triggers.',
+                        'Required for the alarm lock: shows the ringing alarm and mission over the lock screen. Without it the alarm only appears as a notification you can ignore.',
                     actionLabel: isGranted ? null : 'Enable in Settings',
                     onAction: isGranted
                         ? null
                         : () => permService.requestFullScreenIntentPermission(),
+                  );
+                }),
+                const SizedBox(height: 12),
+                Obx(() {
+                  final isGranted = permService.overlayGranted.value;
+                  return _PermissionTile(
+                    icon: Icons.lock_rounded,
+                    title: 'Display Over Other Apps (Alarm Lock)',
+                    statusText: isGranted ? 'Granted' : 'Action Required',
+                    isGranted: isGranted,
+                    description:
+                        'Required for the alarm lock: if you press Home or Recents while the alarm rings, Android only lets the alarm come back to the front with this permission. Without it you can leave the ringing alarm, so the mission lock cannot work.',
+                    actionLabel: isGranted ? null : 'Enable in Settings',
+                    onAction: isGranted
+                        ? null
+                        : () => permService.requestOverlayPermission(),
                   );
                 }),
                 const SizedBox(height: 28),

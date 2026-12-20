@@ -21,6 +21,7 @@ import android.widget.Toast
 class FullScreenAlarmActivity : Activity() {
 
     private var alarmId: String? = null
+    private var startingMission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +39,39 @@ class FullScreenAlarmActivity : Activity() {
     override fun onResume() {
         super.onResume()
         AlarmService.setAlarmUiForeground(true)
+        if (AlarmService.isRinging) {
+            try {
+                val am = getSystemService(Context.ACTIVITY_SERVICE)
+                    as? android.app.ActivityManager
+                if (am?.lockTaskModeState ==
+                    android.app.ActivityManager.LOCK_TASK_MODE_NONE
+                ) {
+                    startLockTask()
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (AlarmService.isRinging && !startingMission) {
+            window.decorView.postDelayed({
+                if (AlarmService.isRinging && !startingMission && !isFinishing) {
+                    try {
+                        startActivity(
+                            Intent(this, FullScreenAlarmActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                putExtra("id", alarmId)
+                            }
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }, 300)
+        }
     }
 
     override fun onPause() {
@@ -140,6 +174,17 @@ class FullScreenAlarmActivity : Activity() {
     }
 
     private fun startMission() {
+        startingMission = true
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE)
+                as? android.app.ActivityManager
+            if (am?.lockTaskModeState !=
+                android.app.ActivityManager.LOCK_TASK_MODE_NONE
+            ) {
+                stopLockTask()
+            }
+        } catch (_: Exception) {
+        }
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("alarm_id", alarmId)
