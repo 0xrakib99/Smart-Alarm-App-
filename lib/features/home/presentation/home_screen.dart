@@ -128,9 +128,7 @@ class HomeScreen extends GetView<HomeController> {
                                 child: Text(
                                   !perm.exactAlarmGranted.value
                                       ? 'Exact alarm permission required for reliable wake-up.'
-                                      : !perm.notificationGranted.value
-                                      ? 'Notification permission required to display alarms.'
-                                      : 'Alarm lock permission missing: without Full-Screen Intent and Display Over Other Apps, the ringing alarm cannot stay in front until the mission is complete.',
+                                      : 'Notification permission required to display alarms.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: colorScheme.error,
                                   ),

@@ -9,9 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 
 class AlarmService : Service() {
@@ -30,81 +28,6 @@ class AlarmService : Service() {
             private set
         var currentAlarmId: String? = null
             private set
-
-        /** True while the ringing / mission UI is in the foreground. */
-        @Volatile
-        var alarmUiForeground = false
-            private set
-
-        fun setAlarmUiForeground(foreground: Boolean) {
-            alarmUiForeground = foreground
-        }
-    }
-
-    private val relaunchHandler = Handler(Looper.getMainLooper())
-    private var lastNotification: Notification? = null
-    private var lastAlarmId: String? = null
-    private var lastHour: Int = 7
-    private var lastMinute: Int = 0
-    private var lastLabel: String = "Alarm"
-
-    /**
-     * While ringing, if the user leaves to Home / Recents / another app,
-     * bring the full-screen alarm back. Android may still block some
-     * background launches; the ongoing full-screen-intent notification
-     * is re-posted as the fallback. Power off / force stop cannot be
-     * blocked by any normal app.
-     */
-    private var relaunchTicks = 0
-
-    private val relaunchRunnable = object : Runnable {
-        override fun run() {
-            if (!isRinging) return
-            if (!alarmUiForeground) {
-                relaunchTicks++
-                // 1) Bring our existing task forward (REORDER_TASKS).
-                try {
-                    val am = getSystemService(Context.ACTIVITY_SERVICE)
-                        as? android.app.ActivityManager
-                    am?.appTasks?.forEach { it.moveToFront() }
-                } catch (_: Exception) {
-                }
-                // 2) Every ~5s cancel + re-post the notification: merely
-                // updating it does NOT re-fire the full-screen intent,
-                // a fresh post does (when the permission is granted).
-                if (relaunchTicks % 5 == 1) {
-                    try {
-                        val nm = getSystemService(
-                            Context.NOTIFICATION_SERVICE
-                        ) as? NotificationManager
-                        lastNotification?.let {
-                            nm?.cancel(NOTIFICATION_ID)
-                            nm?.notify(NOTIFICATION_ID, it)
-                        }
-                    } catch (_: Exception) {
-                    }
-                }
-                try {
-                    val intent = Intent(
-                        this@AlarmService,
-                        FullScreenAlarmActivity::class.java
-                    ).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        putExtra("id", lastAlarmId)
-                        putExtra("hour", lastHour)
-                        putExtra("minute", lastMinute)
-                        putExtra("label", lastLabel)
-                    }
-                    startActivity(intent)
-                } catch (_: Exception) {
-                    // Background launch blocked; the re-posted
-                    // full-screen-intent notification above is the fallback.
-                }
-            }
-            relaunchHandler.postDelayed(this, 1000)
-        }
     }
 
     private var audioPlayer: AlarmAudioPlayer? = null
@@ -176,14 +99,8 @@ class AlarmService : Service() {
             vibrator?.start()
         }
 
-        lastAlarmId = id
-        lastHour = hour
-        lastMinute = minute
-        lastLabel = label
-
         // Build notification with Full Screen Intent (Strict mode: NO Snooze action button)
         val notification = buildNotification(id, hour, minute, label, audioFailed = !audioStarted)
-        lastNotification = notification
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -198,11 +115,6 @@ class AlarmService : Service() {
         if (!audioStarted) {
             MainActivity.notifyAlarmError("Alarm audio asset failed to load. Check bundled siren_sound.mp3.")
         }
-
-        // Keep bringing the alarm UI back until mission / snooze ends it.
-        relaunchHandler.removeCallbacks(relaunchRunnable)
-        relaunchTicks = 0
-        relaunchHandler.postDelayed(relaunchRunnable, 1000)
 
         // Notify Flutter if active
         MainActivity.notifyAlarmTriggered(alarmData)
@@ -225,7 +137,6 @@ class AlarmService : Service() {
     }
 
     private fun handleStopAlarm() {
-        relaunchHandler.removeCallbacks(relaunchRunnable)
         audioPlayer?.stop()
         vibrator?.stop()
         AlarmStorage.saveActiveAlarm(this, null)
@@ -333,7 +244,6 @@ class AlarmService : Service() {
     }
 
     override fun onDestroy() {
-        relaunchHandler.removeCallbacks(relaunchRunnable)
         audioPlayer?.stop()
         vibrator?.stop()
         isRinging = false

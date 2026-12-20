@@ -1,7 +1,6 @@
 package com.jihan.dreamalarm.smart_alarm
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -13,8 +12,6 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
@@ -54,110 +51,6 @@ class MainActivity : FlutterActivity() {
             } else {
                 pendingAlarmError = message
             }
-        }
-    }
-
-    private val lockHandler = Handler(Looper.getMainLooper())
-    private val lockRunnable = object : Runnable {
-        override fun run() {
-            applyRingingLock()
-            lockHandler.postDelayed(this, 1000)
-        }
-    }
-    private var lockTaskAttemptedForSession = false
-
-    private fun bringAlarmBack() {
-        if (!AlarmService.isRinging || isFinishing) return
-        try {
-            // Same task as the pinned ringing/mission UI.
-            val intent = Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra("alarm_id", AlarmService.currentAlarmId)
-                putExtra("action", "ring")
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-            // Blocked without overlay permission; AlarmService keeps
-            // retrying via moveTaskToFront + full-screen intent.
-        }
-    }
-
-    /**
-     * While ringing: screen stays on, task hides from Recents, and the
-     * task is pinned (lock task / screen pinning) so Home/Recents/back
-     * cannot leave the alarm until the mission completes. Without
-     * device-owner rights Android shows the pinning prompt once and
-     * the user can still unpin with Back+Recents — the strongest lock
-     * a normal app can get. Pinning is attempted once per ringing
-     * session so declining it does not loop the prompt.
-     */
-    private fun applyRingingLock() {
-        val ringing = AlarmService.isRinging
-        if (ringing) {
-            window.addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-            )
-            if (!lockTaskAttemptedForSession) {
-                lockTaskAttemptedForSession = true
-                try {
-                    val am = getSystemService(Context.ACTIVITY_SERVICE)
-                        as? ActivityManager
-                    if (am?.lockTaskModeState ==
-                        ActivityManager.LOCK_TASK_MODE_NONE
-                    ) {
-                        startLockTask()
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        } else {
-            lockTaskAttemptedForSession = false
-            window.clearFlags(
-                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-            )
-            try {
-                val am = getSystemService(Context.ACTIVITY_SERVICE)
-                    as? ActivityManager
-                if (am?.lockTaskModeState !=
-                    ActivityManager.LOCK_TASK_MODE_NONE
-                ) {
-                    stopLockTask()
-                }
-            } catch (_: Exception) {
-            }
-        }
-        try {
-            val am = getSystemService(Context.ACTIVITY_SERVICE)
-                as? ActivityManager
-            am?.appTasks?.forEach { it.setExcludeFromRecents(ringing) }
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        AlarmService.setAlarmUiForeground(true)
-        applyRingingLock()
-        lockHandler.removeCallbacks(lockRunnable)
-        lockHandler.postDelayed(lockRunnable, 1000)
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        // Home / Recents / another app while ringing: come straight back.
-        if (AlarmService.isRinging) {
-            lockHandler.postDelayed({ bringAlarmBack() }, 300)
-        }
-    }
-
-    override fun onPause() {
-        AlarmService.setAlarmUiForeground(false)
-        lockHandler.removeCallbacks(lockRunnable)
-        super.onPause()
-        if (AlarmService.isRinging) {
-            lockHandler.postDelayed({ bringAlarmBack() }, 600)
         }
     }
 
@@ -205,10 +98,6 @@ class MainActivity : FlutterActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (AlarmService.isRinging) {
             when (event.keyCode) {
-                // Back is consumed natively while ringing — relying on
-                // Flutter PopScope alone let the user leave on a real
-                // device. Mission completion is the only way out.
-                KeyEvent.KEYCODE_BACK -> return true
                 KeyEvent.KEYCODE_VOLUME_DOWN,
                 KeyEvent.KEYCODE_VOLUME_UP,
                 KeyEvent.KEYCODE_VOLUME_MUTE -> {
@@ -237,17 +126,11 @@ class MainActivity : FlutterActivity() {
                     } else {
                         true
                     }
-                    val overlayAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        Settings.canDrawOverlays(this)
-                    } else {
-                        true
-                    }
                     result.success(
                         mapOf(
                             "exactAlarm" to exactAlarmAllowed,
                             "notification" to notificationsAllowed,
-                            "fullScreenIntent" to fullScreenAllowed,
-                            "overlay" to overlayAllowed
+                            "fullScreenIntent" to fullScreenAllowed
                         )
                     )
                 }
@@ -285,25 +168,6 @@ class MainActivity : FlutterActivity() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         try {
                             val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
-                                data = Uri.parse("package:$packageName")
-                            }
-                            startActivity(intent)
-                            result.success(true)
-                        } catch (_: Exception) {
-                            openAppDetailsSettings()
-                            result.success(false)
-                        }
-                    } else {
-                        result.success(true)
-                    }
-                }
-
-                "requestOverlayPermission" -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        try {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION
-                            ).apply {
                                 data = Uri.parse("package:$packageName")
                             }
                             startActivity(intent)

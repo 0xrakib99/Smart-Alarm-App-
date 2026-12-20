@@ -2,43 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:smart_alarm/core/services/alarm_state_service.dart';
 import 'package:smart_alarm/core/widgets/app_card.dart';
+import 'package:smart_alarm/features/missions/shared/widgets/mission_exit_confirmation.dart';
 
 class MissionAlarmBanner extends StatelessWidget {
   const MissionAlarmBanner({super.key});
 
-  /// While an alarm is ringing the mission cannot be left: back and the
-  /// exit button only explain the lock. Completing the mission (or
-  /// snooze, when enabled, from the ringing screen) is the only way out.
   static Future<void> handleExit(BuildContext context) async {
-    final locked =
-        Get.isRegistered<AlarmStateService>() &&
-        Get.find<AlarmStateService>().isAlarmLocked;
-    if (!locked) {
+    final shouldExit = await MissionExitConfirmation.show(context);
+    if (shouldExit) {
       Get.back();
-      return;
     }
-    final theme = Theme.of(context);
-    await showDialog<void>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Alarm locked'),
-          content: Text(
-            'Complete the mission to turn off the alarm. '
-            'Nothing else can dismiss it.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          actions: <Widget>[
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Complete mission'),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   @override

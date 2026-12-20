@@ -37,7 +37,7 @@ class AlarmRingingScreen extends GetView<AlarmRingingController> {
       final alarmError = controller.alarmError;
 
       return PopScope(
-        canPop: false,
+        canPop: true,
         child: Scaffold(
           body: SafeArea(
             child: Center(
@@ -89,30 +89,6 @@ class AlarmRingingScreen extends GetView<AlarmRingingController> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                           textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Icon(
-                              Icons.lock_rounded,
-                              size: 16,
-                              color: colorScheme.primary,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                controller.mission == null
-                                    ? 'Alarm locked until dismissed'
-                                    : 'Alarm locked · Complete the mission to turn it off',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
                         const SizedBox(height: 20),
 

@@ -11,21 +11,10 @@ class PermissionService extends GetxService with WidgetsBindingObserver {
   final RxBool exactAlarmGranted = true.obs;
   final RxBool notificationGranted = true.obs;
   final RxBool fullScreenIntentGranted = true.obs;
-  final RxBool overlayGranted = true.obs;
   final RxBool hasCheckedPermissions = false.obs;
 
-  /// Full-screen intent + overlay are what make the ringing lock work:
-  /// without them Android will not show the alarm over the lock screen
-  /// and blocks bringing it back after Home/Recents, so they are
-  /// required, not optional.
   bool get hasAllRequiredPermissions =>
-      exactAlarmGranted.value &&
-      notificationGranted.value &&
-      fullScreenIntentGranted.value &&
-      overlayGranted.value;
-
-  bool get alarmLockReady =>
-      fullScreenIntentGranted.value && overlayGranted.value;
+      exactAlarmGranted.value && notificationGranted.value;
 
   @override
   void onInit() {
@@ -57,7 +46,6 @@ class PermissionService extends GetxService with WidgetsBindingObserver {
         notificationGranted.value = result['notification'] as bool? ?? true;
         fullScreenIntentGranted.value =
             result['fullScreenIntent'] as bool? ?? true;
-        overlayGranted.value = result['overlay'] as bool? ?? true;
       }
     } catch (e) {
       // Graceful fallback for tests or non-Android runtimes
@@ -111,17 +99,6 @@ class PermissionService extends GetxService with WidgetsBindingObserver {
     } catch (e) {
       developer.log(
         'Failed to open full-screen intent settings: $e',
-        name: 'PermissionService',
-      );
-    }
-  }
-
-  Future<void> requestOverlayPermission() async {
-    try {
-      await _channel.invokeMethod('requestOverlayPermission');
-    } catch (e) {
-      developer.log(
-        'Failed to open overlay settings: $e',
         name: 'PermissionService',
       );
     }

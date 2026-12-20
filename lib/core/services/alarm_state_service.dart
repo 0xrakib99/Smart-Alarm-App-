@@ -360,22 +360,6 @@ class AlarmStateService extends GetxService with WidgetsBindingObserver {
     }
   }
 
-  /// True while an alarm is ringing / its mission is running: the UI
-  /// must stay on the ringing or mission screen until the mission is
-  /// completed (or snooze is used, when enabled).
-  bool get isAlarmLocked =>
-      activeAlarm.value != null &&
-      (currentState.value == AlarmState.ringing ||
-          currentState.value == AlarmState.missionInProgress ||
-          currentState.value == AlarmState.completed);
-
-  /// Dismiss is allowed only when there is no mission, or every
-  /// required mission is complete.
-  bool get canDismiss {
-    final alarm = activeAlarm.value;
-    if (alarm == null) return false;
-    return alarm.missions.isEmpty || areMissionsCompleted.value;
-  }
 
   bool get canSnooze {
     final alarm = activeAlarm.value;
@@ -421,7 +405,7 @@ class AlarmStateService extends GetxService with WidgetsBindingObserver {
     final alarm = activeAlarm.value;
 
     // Strict validation: Reject dismiss if alarm required missions and they are not complete
-    if (alarm != null && !canDismiss) {
+    if (alarm?.missions.isNotEmpty == true && !areMissionsCompleted.value) {
       return;
     }
 
